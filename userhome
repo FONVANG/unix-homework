@@ -1,0 +1,48 @@
+#!/bin/bash
+
+usage() {
+    echo "Использование: userhome [-f file] username"
+    echo ""
+    echo "  -f file          Использовать указанный файл вместо /etc/passwd (по умолчанию)"
+    echo "  username         Имя пользователя, для которого нужно найти домашний каталог"
+    echo "  --help           Показать эту справку"
+    echo "  --usage          Показать эту справку"
+    exit 0
+}
+
+if [[ $# -eq 0 || "$1" == "--help" || "$1" == "--usage" ]]; then
+    usage
+fi
+
+FILE="/etc/passwd"
+USER=""
+
+while getopts "f:" opt; do
+    case "$opt" in
+        f) FILE="$OPTARG" ;;
+        *) usage ;;
+    esac
+done
+shift $((OPTIND-1))
+
+if [[ -z "$1" ]]; then
+    USER=$(whoami)
+else
+    USER="$1"
+fi
+
+if [[ ! -f "$FILE" ]]; then
+    echo "Ошибка: Файл $FILE не найден" >&2
+    exit 2
+fi
+
+HOME_DIR=$(grep "^$USER:" "$FILE" | cut -d: -f6)
+
+if [[ -z "$HOME_DIR" ]]; then
+    echo "Ошибка: Пользователь $USER не найден в файле $FILE" >&2
+    exit 1
+fi
+
+echo "$HOME_DIR"
+exit 0
+
